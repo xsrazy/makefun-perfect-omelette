@@ -53,6 +53,8 @@ Why the program is written this way
 ------------------------------------
 The recipe lives in one module level constant, ``RECIPE``, so the
 text the program writes is exactly the text that was judged here.
+``main`` reads it through ``get_recipe``, a thin accessor, so the
+entry text always comes from one place.
 A small validator, ``validate_recipe``, rechecks the gate rules
 before anything is written: the text must be non empty, at most
 1000 characters, carry the amounts, the steps with times and heat,
@@ -185,15 +187,26 @@ def write_entry(output_dir, text):
     return path
 
 
+def get_recipe():
+    """Return the entry text exactly as written in RECIPE.
+
+    One small accessor keeps the text behind a single call, so
+    main never touches the constant directly and a future caller
+    can ask for the entry text without reaching into module state.
+    """
+    return RECIPE
+
+
 def main(argv=None):
     """Validate the recipe and write it to the output directory."""
-    problems = validate_recipe(RECIPE)
+    recipe = get_recipe()
+    problems = validate_recipe(recipe)
     if problems:
         for problem in problems:
             print("error: %s" % problem, file=sys.stderr)
         return 1
-    path = write_entry(get_output_dir(), RECIPE)
-    print("wrote %s (%d characters)" % (path, len(RECIPE)))
+    path = write_entry(get_output_dir(), recipe)
+    print("wrote %s (%d characters)" % (path, len(recipe)))
     return 0
 
 
